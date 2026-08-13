@@ -10,6 +10,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Include obfuscation script in dev seed
+        run: cp database/scripts/obfuscate/999-obfuscate-explanations.sql database/scripts/seed/
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
