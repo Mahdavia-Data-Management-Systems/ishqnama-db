@@ -1,22 +1,26 @@
-name: CI
-
+name: Prod Release
 on:
-  push:
+  workflow_dispatch:
     branches: [main]
-    paths-ignore:
-      - ".claude/**"
-      - "README.md"
 
 permissions:
   contents: write
 
 jobs:
   database:
+    name: Build & Publish Database Image
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Check if HEAD is already tagged
+        run: |
+          if git describe --exact-match --match 'v*.*.*' HEAD 2>/dev/null; then
+            echo "::error::HEAD is already tagged — skipping release."
+            exit 1
+          fi
 
       - name: Compute next version
         id: version
