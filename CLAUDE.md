@@ -30,8 +30,9 @@ The Dockerfile copies all SQL scripts from `database/scripts/seed/` into `/docke
 ## Repository Structure
 
 - `database/Dockerfile` — PostgreSQL 17 image definition (DB name: `ishqnama`, user: `postgres`)
+- `database/Dockerfile.dev` — Multi-stage dev image: seeds and obfuscates at build time, ships only the obfuscated `pg_dump` (no original seed files in any layer)
 - `database/scripts/seed/` — 100 SQL files: schema (001), reference data (002-010), translation segments (011-100)
-- `database/scripts/obfuscate/` — Dev-only script that replaces explanation text with placeholder data for safe sharing
+- `database/scripts/obfuscate/` — Dev-only obfuscation SQL plus `build-dev-dump.sh`, which `Dockerfile.dev` runs to seed, obfuscate and dump
 - `.github/workflows/dev.yml` — Auto-builds `:dev` tag on every push to main
 - `.github/workflows/main.yml` — Manual prod release with auto-incrementing semver patch
 
@@ -59,7 +60,7 @@ Key design: composite primary keys, CASCADE deletes, extensive indexing on FK an
 
 ## CI/CD
 
-- **Dev build**: Automatic on push to main; copies obfuscation script into the image, tags as `:dev`
+- **Dev build**: Automatic on push to main; builds `database/Dockerfile.dev` (explanations obfuscated at build time), tags as `:dev`. Never add the original seed files to the dev image's final stage — that would leak the real explanations.
 - **Prod release**: Manual trigger from GitHub Actions; auto-increments patch version, tags as `:<version>` and `:latest`, creates git tag
 - **Duplicate release guard**: Fails if HEAD already has a version tag
 - **Major/minor bumps**: Manually push a git tag (e.g., `v0.2.0`), then next release increments from there

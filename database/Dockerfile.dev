@@ -1,0 +1,25 @@
+# Dev image: explanations are obfuscated at build time. Only the obfuscated
+# dump is copied into the final stage, so the original seed files (and the
+# real explanation text) are not present in any layer of the published image.
+
+FROM postgres:17 AS builder
+
+ENV POSTGRES_DB=ishqnama
+ENV POSTGRES_USER=postgres
+ENV POSTGRES_HOST_AUTH_METHOD=trust
+ENV PGDATA=/tmp/pgdata
+
+COPY scripts/seed/ /docker-entrypoint-initdb.d/
+COPY scripts/obfuscate/999-obfuscate-explanations.sql /docker-entrypoint-initdb.d/
+COPY scripts/obfuscate/build-dev-dump.sh /usr/local/bin/build-dev-dump.sh
+
+RUN mkdir /dump && chown postgres:postgres /dump
+USER postgres
+RUN bash /usr/local/bin/build-dev-dump.sh
+
+FROM postgres:17
+
+ENV POSTGRES_DB=ishqnama
+ENV POSTGRES_USER=postgres
+
+COPY --from=builder /dump/ishqnama.sql /docker-entrypoint-initdb.d/001-ishqnama-dev.sql
