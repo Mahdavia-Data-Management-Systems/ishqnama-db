@@ -150,4 +150,40 @@ CREATE UNIQUE INDEX "IX_TranslationSegments_Unique"
 CREATE INDEX "IX_TranslationSegments_Verse"
     ON "TranslationSegments" ("ChapterNumber", "VerseNumber");
 
+-- Books (the books the tafseer's takhreej cites)
+CREATE TABLE "Books" (
+    "BookId"               SERIAL NOT NULL,
+    "Title"                TEXT NOT NULL,
+    "Author"               TEXT,       -- NULL when the book is known by its title alone
+    "AuthorDeathYearHijri" SMALLINT,   -- 310; shown as ٣١٠ه
+    "Kind"                 TEXT,       -- optional grouping, e.g. 'mahdavi'
+    CONSTRAINT "PK_Books" PRIMARY KEY ("BookId"),
+    CONSTRAINT "UQ_Books_Title_Author" UNIQUE ("Title", "Author")
+);
+
+-- TranslationSegmentCitations (takhreej: one row per book cited for a marked passage)
+-- "BlockOrdinal" is the n of the <ins data-takhreej="n"></ins> anchor in the segment's Explanation
+CREATE TABLE "TranslationSegmentCitations" (
+    "CitationId"           SERIAL NOT NULL,
+    "TranslationSegmentId" INTEGER NOT NULL,
+    "BlockOrdinal"         SMALLINT NOT NULL,
+    "SortOrder"            SMALLINT NOT NULL,   -- order within the block
+    "BookId"               INTEGER NOT NULL,
+    "Reference"            TEXT,       -- as printed: 'ج ٢ ص ٢٧٣', 'رقم ٦٩٣٠'
+    "Note"                 TEXT,       -- the remark or quoted passage after the reference
+    "Url"                  TEXT,       -- absolute https:// address of this reference, when one exists
+    CONSTRAINT "PK_TranslationSegmentCitations" PRIMARY KEY ("CitationId"),
+    CONSTRAINT "UQ_TranslationSegmentCitations_Segment_Block_Sort"
+        UNIQUE ("TranslationSegmentId", "BlockOrdinal", "SortOrder"),
+    CONSTRAINT "FK_TranslationSegmentCitations_TranslationSegments" FOREIGN KEY ("TranslationSegmentId")
+        REFERENCES "TranslationSegments" ("TranslationSegmentId") ON DELETE CASCADE,
+    CONSTRAINT "FK_TranslationSegmentCitations_Books" FOREIGN KEY ("BookId")
+        REFERENCES "Books" ("BookId")
+);
+
+CREATE INDEX "IX_TranslationSegmentCitations_TranslationSegmentId"
+    ON "TranslationSegmentCitations" ("TranslationSegmentId");
+CREATE INDEX "IX_TranslationSegmentCitations_BookId"
+    ON "TranslationSegmentCitations" ("BookId");
+
 COMMIT;
