@@ -31,7 +31,7 @@ The Dockerfile copies all SQL scripts from `database/scripts/seed/` into `/docke
 
 - `database/Dockerfile` — PostgreSQL 17 image definition (DB name: `ishqnama`, user: `postgres`)
 - `database/Dockerfile.dev` — Multi-stage dev image: seeds and obfuscates at build time, ships only the obfuscated `pg_dump` (no original seed files in any layer)
-- `database/scripts/seed/` — 102 SQL files: schema (001), reference data (002-010), translation segments (011-100), takhreej books and citations (101-102)
+- `database/scripts/seed/` — 132 SQL files: schema (001), reference data (002-010), Urdu translation segments (011-100), takhreej books and citations (101-102), English translation segments (103-132)
 - `database/scripts/obfuscate/` — Dev-only obfuscation SQL plus `build-dev-dump.sh`, which `Dockerfile.dev` runs to seed, obfuscate and dump
 - `database/tools/takhreej/` — The one-off script, with its reviewed merge table, that drafted files 101 and 102 (already run; not part of any image)
 - `.github/workflows/dev.yml` — Auto-builds `:dev` tag on every push to main
@@ -57,7 +57,8 @@ Key design: composite primary keys, CASCADE deletes, extensive indexing on FK an
 
 - Schema must be in `001-schema.sql`
 - Seed files follow the pattern: `NNN-seed-<table>-<qualifier>.sql`
-- Translation segment files: `NNN-seed-translation-segments-juz-XX-{en|hi|ur}.sql`
+- Translation segment files: `NNN-seed-translation-segments-juz-XX-{en|hi|ur}.sql` hold the Urdu book in Roman, Devanagari and Arabic script (translation ids 1, 3, 2); `-english.sql` files hold the English rendering (id 4)
+- The English uses `<sup>SLM</sup>`, `<sup>AS</sup>`, `<sup>RZ</sup>` and `<sup>RA</sup>` for honorifics, in `TranslationText` as well as `Explanation`, and carries no takhreej
 - All seed scripts use explicit column lists in INSERT statements
 - IDs are auto-generated (serial columns) — do not specify explicit IDs in seed data
 - Seed files are LF. Never re-normalise or reflow the Urdu, Arabic or Persian text
